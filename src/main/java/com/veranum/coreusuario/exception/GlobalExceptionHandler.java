@@ -1,3 +1,4 @@
+
 package com.veranum.coreusuario.exception;
 
 import com.veranum.coreusuario.dto.ApiResponse;
@@ -16,6 +17,24 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // Error de autenticación - HTTP 401
+    @ExceptionHandler(CredencialesInvalidasException.class)
+    public ResponseEntity<ApiResponse<Object>> manejarCredencialesInvalidas(
+            CredencialesInvalidasException ex) {
+
+        ApiResponse<Object> respuesta = new ApiResponse<>(
+                HttpStatus.UNAUTHORIZED.value(),
+                ex.getMessage(),
+                true,
+                null
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(respuesta);
+    }
+
+    // Recurso no encontrado - HTTP 404
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiResponse<Object>> manejarNoEncontrado(
             ResourceNotFoundException ex) {
@@ -32,6 +51,7 @@ public class GlobalExceptionHandler {
                 .body(respuesta);
     }
 
+    // Regla de negocio incumplida - HTTP 400
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Object>> manejarReglaNegocio(
             BusinessException ex) {
@@ -48,6 +68,7 @@ public class GlobalExceptionHandler {
                 .body(respuesta);
     }
 
+    // Errores de validación - HTTP 400
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Object>> manejarValidaciones(
             MethodArgumentNotValidException ex) {
@@ -75,6 +96,7 @@ public class GlobalExceptionHandler {
                 .body(respuesta);
     }
 
+    // JSON inválido - HTTP 400
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Object>> manejarJsonInvalido(
             HttpMessageNotReadableException ex) {
@@ -91,6 +113,7 @@ public class GlobalExceptionHandler {
                 .body(respuesta);
     }
 
+    // Conflicto de datos - HTTP 409
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Object>> manejarConflictoDatos(
             DataIntegrityViolationException ex) {
@@ -107,6 +130,7 @@ public class GlobalExceptionHandler {
                 .body(respuesta);
     }
 
+    // Error interno del servidor - HTTP 500
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Object>> manejarErrorGeneral(
             Exception ex) {

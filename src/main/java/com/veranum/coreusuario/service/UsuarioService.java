@@ -1,3 +1,4 @@
+
 package com.veranum.coreusuario.service;
 
 import com.veranum.coreusuario.dto.RolResponse;
@@ -13,6 +14,7 @@ import com.veranum.coreusuario.repository.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,13 +30,16 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
-            RolRepository rolRepository) {
+            RolRepository rolRepository,
+            PasswordEncoder passwordEncoder) {
 
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public UsuarioResponse crearUsuario(UsuarioRequest request) {
@@ -62,7 +67,12 @@ public class UsuarioService {
         usuario.setRut(request.getRut());
         usuario.setNombre(request.getNombre());
         usuario.setEmail(request.getEmail());
-        usuario.setPassword(request.getPassword());
+
+        // Generar hash BCrypt de la contraseña
+        usuario.setPassword(
+                passwordEncoder.encode(request.getPassword())
+        );
+
         usuario.setRol(rol);
         usuario.setBloqueado(false);
         usuario.setIntentosFallidos(0);
@@ -122,7 +132,12 @@ public class UsuarioService {
         usuario.setRut(request.getRut());
         usuario.setNombre(request.getNombre());
         usuario.setEmail(request.getEmail());
-        usuario.setPassword(request.getPassword());
+
+        // Generar hash BCrypt de la contraseña actualizada
+        usuario.setPassword(
+                passwordEncoder.encode(request.getPassword())
+        );
+
         usuario.setRol(rol);
 
         Usuario actualizado = usuarioRepository.save(usuario);
