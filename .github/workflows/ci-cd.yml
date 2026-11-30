@@ -1,0 +1,61 @@
+name: CI-CD Core Usuario
+
+on:
+  push:
+    branches:
+      - main
+      - feature/ep3-ci-cd
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  build-test:
+
+    name: Build, Test y Docker Build
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    steps:
+
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Verificar entorno
+        run: |
+          java -version
+          mvn -version
+          docker --version
+
+      - name: Compilar y ejecutar pruebas
+        run: mvn -B -ntp clean verify
+
+      - name: Construir imagen Docker
+        run: |
+          docker build \
+            -t veranum-coreusuario:ci \
+            .
+
+      - name: Verificar imagen Docker
+        run: |
+          docker image inspect veranum-coreusuario:ci
+          docker images veranum-coreusuario
