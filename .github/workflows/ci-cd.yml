@@ -58,11 +58,31 @@ jobs:
       - name: Verificar imagen Docker
         run: |
           docker image inspect veranum-coreusuario:ci
+
           docker images veranum-coreusuario
+
+      - name: Exportar imagen Docker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/ep3-ci-cd'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker save veranum-coreusuario:ci | gzip -1 > "$RUNNER_TEMP/veranum-coreusuario.tar.gz"
+          ls -lh "$RUNNER_TEMP/veranum-coreusuario.tar.gz"
+
+      - name: Subir imagen como artefacto
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/ep3-ci-cd'
+        uses: actions/upload-artifact@v7
+        with:
+          name: veranum-coreusuario-image
+          path: ${{ runner.temp }}/veranum-coreusuario.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
 
   validate-aws:
 
-    name: Validar autenticacion AWS
+    name: Validar AWS y publicar en ECR
 
     needs: build-test
 
@@ -72,7 +92,7 @@ jobs:
 
     environment: aws-academy
 
-    timeout-minutes: 5
+    timeout-minutes: 15
 
     steps:
 
@@ -144,3 +164,73 @@ jobs:
             --output table
 
           echo "=== VALIDACION AWS COMPLETADA ==="
+
+      - name: Descargar imagen Docker
+        uses: actions/download-artifact@v8
+        with:
+          name: veranum-coreusuario-image
+          path: ${{ runner.temp }}/veranum-image
+
+      - name: Cargar imagen Docker
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          docker load -i "$RUNNER_TEMP/veranum-image/veranum-coreusuario.tar.gz"
+
+          docker image inspect veranum-coreusuario:ci \
+            --format '{{.Id}}'
+
+      - name: Publicar imagen en Amazon ECR
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          AWS_DEFAULT_REGION: us-east-1
+          AWS_PAGER: ""
+        run: |
+          set -euo pipefail
+
+          REGISTRY="240836016049.dkr.ecr.us-east-1.amazonaws.com"
+          REPOSITORY="veranum-coreusuario"
+          TAG="sha-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          IMAGE_URI="${REGISTRY}/${REPOSITORY}:${TAG}"
+
+          export DOCKER_CONFIG="$(mktemp -d)"
+
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+
+          echo "=== AUTENTICAR DOCKER EN ECR ==="
+
+          aws ecr get-login-password --region us-east-1 \
+            | docker login \
+                --username AWS \
+                --password-stdin "$REGISTRY"
+
+          echo "=== ETIQUETAR IMAGEN ==="
+
+          docker tag veranum-coreusuario:ci "$IMAGE_URI"
+
+          echo "=== PUBLICAR IMAGEN EN ECR ==="
+
+          docker push "$IMAGE_URI"
+
+          echo "=== VERIFICAR IMAGEN PUBLICADA ==="
+
+          DIGEST=$(aws ecr describe-images \
+            --repository-name "$REPOSITORY" \
+            --image-ids imageTag="$TAG" \
+            --query 'imageDetails[0].imageDigest' \
+            --output text)
+
+          if [[ ! "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "ERROR: Digest de imagen invalido"
+            exit 1
+          fi
+
+          echo "IMAGEN: $IMAGE_URI"
+          echo "DIGEST: $DIGEST"
+          echo "PUBLICACION EN ECR COMPLETADA"
+
+          docker logout "$REGISTRY"
