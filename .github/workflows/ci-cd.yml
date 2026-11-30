@@ -59,3 +59,56 @@ jobs:
         run: |
           docker image inspect veranum-coreusuario:ci
           docker images veranum-coreusuario
+
+  validate-aws:
+
+    name: Validar autenticacion AWS
+
+    needs: build-test
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/ep3-ci-cd'
+
+    runs-on: ubuntu-latest
+
+    environment: aws-academy
+
+    timeout-minutes: 5
+
+    steps:
+
+      - name: Validar acceso a AWS Academy
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          AWS_DEFAULT_REGION: us-east-1
+          AWS_PAGER: ""
+        run: |
+          set -euo pipefail
+
+          echo "=== VERSION AWS CLI ==="
+          aws --version
+
+          echo "=== VALIDAR CUENTA AWS ==="
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+
+          if [ "$ACCOUNT" != "240836016049" ]; then
+            echo "ERROR: Cuenta AWS incorrecta"
+            exit 1
+          fi
+
+          echo "AUTENTICACION AWS CORRECTA"
+
+          echo "=== VALIDAR AMAZON ECR ==="
+          aws ecr describe-repositories \
+            --repository-names veranum-coreusuario \
+            --query 'repositories[].repositoryName' \
+            --output table
+
+          echo "=== VALIDAR AMAZON SSM ==="
+          aws ssm describe-instance-information \
+            --query 'InstanceInformationList[].{Instancia:InstanceId,Estado:PingStatus}' \
+            --output table
+
+          echo "=== VALIDACION AWS COMPLETADA ==="
