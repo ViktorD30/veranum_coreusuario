@@ -1,0 +1,146 @@
+version: '3.8'
+x-configuracion:
+  SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+  SPRING_DATASOURCE_USERNAME: veranum_app
+  SPRING_JPA_HIBERNATE_DDL_AUTO: update
+x-despliegue:
+  replicas: 1
+  restart_policy: &id002
+    condition: any
+    delay: 10s
+x-secretos: &id001
+- source: veranum_jwt_ep3
+  target: jwt.secret
+- source: veranum_mysql_app
+  target: spring.datasource.password
+services:
+  coreusuario:
+    image: 240836016049.dkr.ecr.us-east-1.amazonaws.com/veranum-coreusuario@sha256:21f7d9f5464eca6d9c85d162192f22d62cbbec3aea65bac74938c5f4cdc870b5
+    ports:
+    - 8081:8081
+    environment:
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SPRING_DATASOURCE_USERNAME: veranum_app
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_DATASOURCE_URL: jdbc:mysql://veranum-mysql:3306/veranum_usuario?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      SPRING_SQL_INIT_MODE: always
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: 'true'
+    secrets: *id001
+    networks:
+    - veranum-cloud-network
+    deploy:
+      replicas: 1
+      restart_policy: *id002
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+        max_failure_ratio: 0
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+        monitor: 60s
+        failure_action: pause
+  corehabitacion:
+    image: 240836016049.dkr.ecr.us-east-1.amazonaws.com/veranum-corehabitacion@sha256:dbe146fa2c66784fcef61aa9d972d46eb77c9a3909d0ea9c7a3cdd3881931692
+    ports:
+    - 8083:8083
+    environment:
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SPRING_DATASOURCE_USERNAME: veranum_app
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_DATASOURCE_URL: jdbc:mysql://veranum-mysql:3306/veranum_habitacion?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+    secrets: *id001
+    networks:
+    - veranum-cloud-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+        max_failure_ratio: 0
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+        monitor: 60s
+        failure_action: pause
+  corereserva:
+    image: 240836016049.dkr.ecr.us-east-1.amazonaws.com/veranum-corereserva@sha256:7550a8b49454d58d54ec6d162c5469573982a8aee1d4ebb94b120e36910f61dc
+    ports:
+    - 8082:8082
+    environment:
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SPRING_DATASOURCE_USERNAME: veranum_app
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_DATASOURCE_URL: jdbc:mysql://veranum-mysql:3306/veranum_reserva?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      AWS_SQS_ENABLED: 'true'
+      AWS_REGION: us-east-1
+      AWS_SQS_QUEUE_URL: https://sqs.us-east-1.amazonaws.com/240836016049/veranum-reservas-queue
+    command:
+    - --usuario.service.base-url=http://coreusuario:8081
+    - --habitacion.service.base-url=http://corehabitacion:8083
+    secrets: *id001
+    networks:
+    - veranum-cloud-network
+    deploy:
+      replicas: 1
+      restart_policy: *id002
+      placement:
+        constraints:
+        - node.hostname==ip-172-31-24-184
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+        max_failure_ratio: 0
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+        monitor: 60s
+        failure_action: pause
+        max_failure_ratio: 0
+  corepago:
+    image: 240836016049.dkr.ecr.us-east-1.amazonaws.com/veranum-corepago@sha256:a41f17a01961c104e8ed6f5a41fbd1160029d3a396fe2ced24688a1953ecb1bd
+    ports:
+    - 8084:8084
+    environment:
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SPRING_DATASOURCE_USERNAME: veranum_app
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_DATASOURCE_URL: jdbc:mysql://veranum-mysql:3306/veranum_pago?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+    command:
+    - --reserva.service.base-url=http://corereserva:8082
+    secrets: *id001
+    networks:
+    - veranum-cloud-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+        max_failure_ratio: 0
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+        monitor: 60s
+        failure_action: pause
+networks:
+  veranum-cloud-network:
+    external: true
+secrets:
+  veranum_jwt_ep3:
+    external: true
+  veranum_mysql_app:
+    external: true
