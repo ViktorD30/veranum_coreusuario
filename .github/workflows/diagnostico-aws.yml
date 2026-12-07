@@ -1,0 +1,50 @@
+name: Diagnostico AWS EFT
+
+on:
+  push:
+    branches:
+      - diagnostico/aws-eft-sts
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Validar credenciales AWS
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          HUELLA_ESPERADA: ${{ secrets.AWS_EFT_DIAG_SHA256 }}
+          AWS_DEFAULT_REGION: us-east-1
+          AWS_EC2_METADATA_DISABLED: "true"
+          AWS_PAGER: ""
+        run: |
+          set -euo pipefail
+
+          HUELLA=$(printf '%s\n%s\n%s' \
+            "$AWS_ACCESS_KEY_ID" \
+            "$AWS_SECRET_ACCESS_KEY" \
+            "$AWS_SESSION_TOKEN" | sha256sum | cut -d ' ' -f1)
+
+          if [ "$HUELLA" != "$HUELLA_ESPERADA" ]; then
+            echo "CREDENCIALES DIFERENTES A LEARNER LAB"
+            exit 1
+          fi
+
+          echo "INTEGRIDAD DE CREDENCIALES: OK"
+
+          CUENTA=$(aws sts get-caller-identity \
+            --region us-east-1 \
+            --endpoint-url https://sts.us-east-1.amazonaws.com \
+            --query Account --output text)
+
+          test "$CUENTA" = "639736476479"
+
+          echo "CUENTA AWS CORRECTA"
+          echo "AUTENTICACION EXITOSA"
