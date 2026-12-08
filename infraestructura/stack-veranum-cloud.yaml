@@ -15,7 +15,7 @@ x-secretos: &id001
   target: spring.datasource.password
 services:
   coreusuario:
-    image: 240836016049.dkr.ecr.us-east-1.amazonaws.com/veranum-coreusuario@sha256:21f7d9f5464eca6d9c85d162192f22d62cbbec3aea65bac74938c5f4cdc870b5
+    image: 639736476479.dkr.ecr.us-east-1.amazonaws.com/veranum-coreusuario@sha256:f97977b4046147d8e87f0d6bb9cfa424a05830e67bcaca223a18e53bc9d64e8a
     ports:
     - 8081:8081
     environment:
@@ -43,7 +43,7 @@ services:
         monitor: 60s
         failure_action: pause
   corehabitacion:
-    image: 240836016049.dkr.ecr.us-east-1.amazonaws.com/veranum-corehabitacion@sha256:dbe146fa2c66784fcef61aa9d972d46eb77c9a3909d0ea9c7a3cdd3881931692
+    image: 639736476479.dkr.ecr.us-east-1.amazonaws.com/veranum-corehabitacion@sha256:2bc1ce95907271c18b5290155635a996d2fd3f3ba342063550d86a81cb1a4aef
     ports:
     - 8083:8083
     environment:
@@ -71,7 +71,7 @@ services:
         monitor: 60s
         failure_action: pause
   corereserva:
-    image: 240836016049.dkr.ecr.us-east-1.amazonaws.com/veranum-corereserva@sha256:7550a8b49454d58d54ec6d162c5469573982a8aee1d4ebb94b120e36910f61dc
+    image: 639736476479.dkr.ecr.us-east-1.amazonaws.com/veranum-corereserva@sha256:bd84ed3a01c0ed72385b1c8f4b836be0b2416cf9535b2df8a283dc6e74e54dcc
     ports:
     - 8082:8082
     environment:
@@ -81,7 +81,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://veranum-mysql:3306/veranum_reserva?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
       AWS_SQS_ENABLED: 'true'
       AWS_REGION: us-east-1
-      AWS_SQS_QUEUE_URL: https://sqs.us-east-1.amazonaws.com/240836016049/veranum-reservas-queue
+      AWS_SQS_QUEUE_URL: https://sqs.us-east-1.amazonaws.com/639736476479/veranum-reservas-queue
     command:
     - --usuario.service.base-url=http://coreusuario:8081
     - --habitacion.service.base-url=http://corehabitacion:8083
@@ -93,7 +93,7 @@ services:
       restart_policy: *id002
       placement:
         constraints:
-        - node.hostname==ip-172-31-24-184
+        - node.hostname==ip-172-31-24-107
       update_config:
         parallelism: 1
         order: stop-first
@@ -107,7 +107,7 @@ services:
         failure_action: pause
         max_failure_ratio: 0
   corepago:
-    image: 240836016049.dkr.ecr.us-east-1.amazonaws.com/veranum-corepago@sha256:a41f17a01961c104e8ed6f5a41fbd1160029d3a396fe2ced24688a1953ecb1bd
+    image: 639736476479.dkr.ecr.us-east-1.amazonaws.com/veranum-corepago@sha256:2b834ccb41d23096552d0787e022b9d902630d8fd808796905fafea5372b8ed9
     ports:
     - 8084:8084
     environment:
